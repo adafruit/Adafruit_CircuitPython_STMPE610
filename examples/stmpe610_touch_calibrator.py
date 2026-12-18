@@ -32,12 +32,14 @@ display the touch value in screen coordinates; requires a previously measured
 calibration tuple for screen coordinate conversion accuracy.
 """
 
+import sys
 import time
 
 import board
 import digitalio
 import displayio
 import fourwire
+import supervisor
 import terminalio
 import vectorio
 from adafruit_display_text.label import Label
@@ -64,8 +66,11 @@ BLUE_DK = 0x000060  # Screen fill
 RED = 0xFF0000  # Boundary
 WHITE = 0xFFFFFF  # Text
 
-# Release any resources currently in use for the displays
-displayio.release_displays()
+# Release any display and its resources kept from an earlier run.
+if sys.implementation.version[0] < 11:
+    displayio.release_displays()
+elif supervisor.runtime.display:
+    supervisor.runtime.display.deinit()
 
 # Define the display's SPI bus connection
 disp_bus = fourwire.FourWire(board.SPI(), command=board.D10, chip_select=board.D9, reset=None)
@@ -77,6 +82,9 @@ _touch_flip = (False, False)
 """# Instantiate the 3.5" 480x320 TFT FeatherWing (#3651).
 display = HX8357(disp_bus, width=480, height=320)
 _touch_flip = (False, True)"""
+# Show the REPL and errors on this display.
+if sys.implementation.version[0] >= 11:
+    supervisor.runtime.display = display
 
 # Check rotation value and update display.
 # Always set rotation before instantiating the touchscreen.
