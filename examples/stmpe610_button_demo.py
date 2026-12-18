@@ -8,12 +8,14 @@ Author(s): ladyada, CedarGroveMakerStudios
 
 """
 
+import sys
 import time
 
 import board
 import digitalio
 import displayio
 import fourwire
+import supervisor
 import terminalio
 from adafruit_button import Button
 
@@ -34,8 +36,11 @@ BUTTON_LABEL = "HELLO WORLD"
 BUTTON_LABEL_COLOR = 0x000000
 # --| Button Config |-------------------------------------------------
 
-# Release any resources currently in use for the displays
-displayio.release_displays()
+# Release any display and its resources kept from an earlier run.
+if sys.implementation.version[0] < 11:
+    displayio.release_displays()
+elif supervisor.runtime.display:
+    supervisor.runtime.display.deinit()
 disp_bus = fourwire.FourWire(board.SPI(), command=board.D10, chip_select=board.D9, reset=None)
 
 # Instantiate the 2.4" 320x240 TFT FeatherWing (#3315).
@@ -45,6 +50,9 @@ _touch_flip = (False, False)
 """# Instantiate the 3.5" 480x320 TFT FeatherWing (#3651).
 display = HX8357(disp_bus, width=480, height=320)
 _touch_flip = (False, True)"""
+# Show the REPL and errors on this display.
+if sys.implementation.version[0] >= 11:
+    supervisor.runtime.display = display
 
 # Always set rotation before instantiating the touchscreen
 display.rotation = 0
